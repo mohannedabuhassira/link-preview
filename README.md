@@ -8,7 +8,7 @@ Sites like X, YouTube, Reddit, Instagram, TikTok, Facebook and Spotify get rules
 implementation("io.github.mohannedabuhassira:link-preview:0.1.0-SNAPSHOT")
 ```
 
-It isn't published yet: see [Publishing locally](#publishing-locally).
+It isn't published yet.
 
 ## Usage
 
@@ -117,16 +117,6 @@ Where it differs on purpose:
 It isn't a port of either. metascraper works on a whole page that's handed to it; link-preview
 fetches the page itself, reads only its `<head>`, and is written for Kotlin and OkHttp from the
 start, so its cleaning and URL handling are its own.
-
-## Publishing locally
-
-```sh
-./scripts/publish-local.sh
-```
-
-This runs the tests and publishes `io.github.mohannedabuhassira:link-preview:<VERSION_NAME>` (see
-`gradle.properties`) to `~/.m2`. An app uses it by adding `mavenLocal()` to its repositories and
-depending on that coordinate.
 
 ## License
 
