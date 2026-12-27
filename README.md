@@ -5,7 +5,7 @@ site name, date, logo and language) from the page's `<head>`, which it downloads
 Sites like X, YouTube, Reddit, Instagram, TikTok, Facebook and Spotify get rules of their own.
 
 ```kotlin
-implementation("io.github.mohannedabuhassira2:link-preview:0.1.0-SNAPSHOT")
+implementation("io.github.mohannedabuhassira:link-preview:0.1.0-SNAPSHOT")
 ```
 
 It isn't published yet: see [Publishing locally](#publishing-locally).
@@ -124,6 +124,24 @@ start, so its cleaning and URL handling are its own.
 ./scripts/publish-local.sh
 ```
 
-This runs the tests and publishes `io.github.mohannedabuhassira2:link-preview:<VERSION_NAME>` (see
+This runs the tests and publishes `io.github.mohannedabuhassira:link-preview:<VERSION_NAME>` (see
 `gradle.properties`) to `~/.m2`. An app uses it by adding `mavenLocal()` to its repositories and
 depending on that coordinate.
+
+## License
+
+```
+Copyright 2026 mohannedabuhassira
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
