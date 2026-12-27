@@ -69,7 +69,7 @@ less than metascraper, while providing metadata similar to metascraper's and bet
 ### unfurl
 
 [unfurl](https://github.com/saket/unfurl) by [Saket Narayan](https://github.com/saket) was the first
-engine behind BookmarkMe's link cards, and its approach to fetching lives on here: download a page
+engine behind Bookmark Me's link cards, and its approach to fetching lives on here: download a page
 only up to the end of its `<head>`, so a page of hundreds of KB costs a few KB, and read the
 preview from the tags found there. Like unfurl, it streams the page through jsoup's `StreamParser`,
 accepts only `text/html` answers, and asks as several user agents in turn. Staggering them and
