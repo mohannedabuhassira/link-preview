@@ -5,64 +5,80 @@ site name, date, logo and language) from the page's `<head>`, which it downloads
 Sites like X, YouTube, Reddit, Instagram, TikTok, Facebook and Spotify get rules of their own.
 
 ```kotlin
-val linkPreview = LinkPreview()
-val metadata = linkPreview.scrape("https://www.theverge.com/tech")
+implementation("io.github.mohannedabuhassira2:link-preview:0.1.0-SNAPSHOT")
 ```
 
-Pass your app's own `OkHttpClient` to share its connections, cache and interceptors:
-`LinkPreview(okHttpClient)`.
+It isn't published yet: see [Publishing locally](#publishing-locally).
 
-Pages are fetched as link-preview bots and then a browser, in turn, and the most complete answer
-wins. These are `UserAgents.DEFAULT`. Add your own after them:
+## Usage
 
 ```kotlin
-val linkPreview = LinkPreview(okHttpClient, userAgents = UserAgents.DEFAULT + "MyBot/1.0")
+val linkPreview = LinkPreview()
+val metadata = linkPreview.scrape("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+println(metadata)
+
+// Metadata(
+//   url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+//   title = "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
+//   description = "The official video for “Never Gonna Give You Up” by Rick Astley.…",
+//   imageUrl = "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+//   siteName = "YouTube",
+//   author = null,
+//   date = null,
+//   logoUrl = null,
+//   language = "en"
+// )
 ```
 
-`metadata.imageUrl` is the image the page gives that user agent. It isn't checked to load: let
-your image loader handle one that fails.
+`scrape` is a suspend function that's safe to call from the main thread, and it never throws for
+a failed request: fields the page doesn't have are null, and a page that can't be fetched still
+gives its URL.
 
-## The story
+| Field | What it is |
+| --- | --- |
+| `url` | The page's own URL (og:url, canonical link), else the URL after redirects |
+| `title` | The page's title, e.g. its og:title or `<title>` |
+| `description` | A short summary of the page, e.g. its og:description |
+| `imageUrl` | An absolute image URL. It isn't checked to load: let your image loader handle one that fails |
+| `siteName` | The site's name, e.g. "The Verge" or "YouTube" |
+| `author` | Who wrote or posted it; several authors are joined, as in "Jane Doe and John Roe" |
+| `date` | When the page was last updated, else published, as ISO 8601 |
+| `logoUrl` | An absolute URL of the site's logo, else its touch icon or favicon |
+| `language` | An ISO 639-1 code, e.g. "en" |
 
-link-preview started inside [Bookmark Me](https://github.com/mohannedabuhassira2/bookmark-me), an
-Android app I began in early December 2026 with a simple goal: share a link to the app and get a
-clean preview card back.
+## Options
 
-The first version fetched pages with [unfurl](https://github.com/saket/unfurl) and displayed
-whatever it found. That worked well for blogs and news sites, but failed on the links I actually
-save—YouTube, Instagram, and TikTok routinely returned a generic "YouTube" title and no image.
+Every option has a default, so `LinkPreview()` is enough to start:
 
-To fix this, I wrote custom extractors one site at a time: YouTube and Facebook first, followed by
-Instagram, Reddit, Threads, X, and TikTok. Each one was a brittle pile of regexes with a safe
-fallback, while anything unsupported landed in an "Other" tab. The extractors kept growing—and kept
-breaking.
+```kotlin
+val linkPreview = LinkPreview(
+    httpClient = okHttpClient,
+    userAgents = UserAgents.DEFAULT + "MyBot/1.0",
+    cacheSize = 100,
+    logger = LinkPreviewLogger.PRINT
+)
+```
 
-Looking for a cleaner architecture, I studied [metascraper](https://github.com/microlinkhq/metascraper),
-a Node.js library that resolves metadata through ordered fallback rules ([Open Graph](https://ogp.me),
-[Twitter Cards](https://developer.x.com/en/docs/x-for-websites/cards/overview/abouts-cards),
-[JSON-LD](https://json-ld.org), plain meta tags) paired with site-specific overrides. I rewrote my
-extractors around that model as a post-processing step after unfurl.
+- **`httpClient`**: used for every request. Pass your app's own `OkHttpClient` to share its
+  connections, cache and interceptors; redirects are followed as it's configured to.
+- **`userAgents`**: the user agents pages are asked as, in order. Sites answer each one
+  differently, so the first page with a title, description and image wins, else the one with the
+  most of them. `UserAgents.DEFAULT` is Slackbot, WhatsApp, Chrome on Android and
+  `LinkPreview/1.0`. Add your own after them: leaving the defaults out can make previews less
+  complete.
+- **`cacheSize`**: how many URLs' metadata is kept in memory, each for a day after it was last
+  used. Metadata without a title isn't kept, so a page that failed is tried again. `0` turns the
+  cache off.
+- **`logger`**: receives what's done for each link: each user agent's answer, failed requests and
+  cache hits. `LinkPreviewLogger.NONE` by default; `LinkPreviewLogger.PRINT` prints to standard
+  output, or pass your own, e.g. `LinkPreviewLogger { message, error -> Timber.d(error, message) }`.
 
-Once the rules did most of the heavy lifting, unfurl itself became the bottleneck. I dug into its
-internals and ported its fetching strategy: stream only up to the closing `</head>` tag—turning a
-multi-hundred-kilobyte page into a few kilobytes—and rotate through multiple user agents. Combined
-with a lightweight Kotlin take on metascraper's head-only rules, this became metascraper-lite, which
-I extracted into its own repository.
+## Benchmark
 
-A direct port proved too bloated and hard to follow, so I kept the core ideas from both libraries,
-rewrote everything from scratch in idiomatic Kotlin and [OkHttp](https://github.com/square/okhttp),
-and renamed it link-preview. Today, it:
-
-* **Streams minimally:** Reads only the `<head>` whenever possible.
-* **Rotates user agents:** Queries pages as preview bots ([Slackbot](https://api.slack.com/robots),
-  WhatsApp) and a standard browser in turn, keeping the richest result.
-* **Prioritizes smartly:** Runs site-specific rules before generic fallbacks.
-* **Filters noise:** Rejects tracking pixels and video files masquerading as images.
-
-To verify the rewrite actually paid off, I [benchmarked](benchmark) link-preview against unfurl and
-metascraper across 500 real-world links—articles, homepages, blogs, GitHub repos, and the social
-platforms I save most. link-preview gives a similar download size to unfurl and roughly four times
-less than metascraper, while providing metadata similar to metascraper's and better than unfurl's.
+Against [unfurl](https://github.com/saket/unfurl) and
+[metascraper](https://github.com/microlinkhq/metascraper) on 500 real-world links, link-preview
+downloads about as much as unfurl and roughly four times less than metascraper, while giving
+metadata similar to metascraper's and better than unfurl's. See [benchmark](benchmark).
 
 ## Inspiration
 
@@ -108,6 +124,6 @@ start, so its cleaning and URL handling are its own.
 ./scripts/publish-local.sh
 ```
 
-This runs the tests and publishes `com.mohannedabuhassira:link-preview:<VERSION_NAME>` (see
+This runs the tests and publishes `io.github.mohannedabuhassira2:link-preview:<VERSION_NAME>` (see
 `gradle.properties`) to `~/.m2`. An app uses it by adding `mavenLocal()` to its repositories and
 depending on that coordinate.
