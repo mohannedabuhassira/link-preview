@@ -12,41 +12,38 @@ implementation("io.github.mohannedabuhassira:link-preview:0.1.0")
 
 ```kotlin
 val linkPreview = LinkPreview()
-val metadata = linkPreview.scrape("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+val metadata = linkPreview.scrape("https://blog.github.com/open-source/git/highlights-from-git-2-98/")
 println(metadata)
 
 // Metadata(
-//   url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-//   title = "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
-//   description = "The official video for “Never Gonna Give You Up” by Rick Astley.…",
-//   imageUrl = "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-//   siteName = "YouTube",
-//   author = null,
-//   date = null,
-//   logoUrl = null,
+//   url = "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+//   title = "Highlights from Git 2.98",
+//   description = "Git 2.98 speeds up pushes into large repositories and improves performance for …",
+//   imageUrl = "https://blog.github.com/media/blog/highlights-from-git-2-98/header.png",
+//   siteName = "The GitHub Blog",
+//   author = "Elijah Newren",
+//   date = "2026-12-21T17:30:16.000Z",
+//   logoUrl = "https://blog.github.com/apple-touch-icon.png",
 //   language = "en"
 // )
 ```
 
-`scrape` is a suspend function that's safe to call from the main thread, and it never throws for
-a failed request: fields the page doesn't have are null, and a page that can't be fetched still
-gives its URL.
+`scrape` is safe to call from the main thread and never throws for a failed request. Fields the
+page doesn't have are null.
 
 | Field | What it is |
 | --- | --- |
-| `url` | The page's own URL (og:url, canonical link), else the URL after redirects |
-| `title` | The page's title, e.g. its og:title or `<title>` |
-| `description` | A short summary of the page, e.g. its og:description |
-| `imageUrl` | An absolute image URL. It isn't checked to load: let your image loader handle one that fails |
-| `siteName` | The site's name, e.g. "The Verge" or "YouTube" |
-| `author` | Who wrote or posted it; several authors are joined, as in "Jane Doe and John Roe" |
-| `date` | When the page was last updated, else published, as ISO 8601 |
-| `logoUrl` | An absolute URL of the site's logo, else its touch icon or favicon |
-| `language` | An ISO 639-1 code, e.g. "en" |
+| `url` | The page's URL |
+| `title` | The page's title |
+| `description` | A short summary of the page |
+| `imageUrl` | The page's image |
+| `siteName` | The site's name |
+| `author` | Who wrote it |
+| `date` | When it was updated or published, in ISO 8601 |
+| `logoUrl` | The site's logo |
+| `language` | The page's language code, e.g. "en" |
 
 ## Options
-
-Every option has a default, so `LinkPreview()` is enough to start:
 
 ```kotlin
 val linkPreview = LinkPreview(
@@ -57,19 +54,11 @@ val linkPreview = LinkPreview(
 )
 ```
 
-- **`httpClient`**: used for every request. Pass your app's own `OkHttpClient` to share its
-  connections, cache and interceptors; redirects are followed as it's configured to.
-- **`userAgents`**: the user agents pages are asked as, in order. Sites answer each one
-  differently, so the first page with a title, description and image wins, else the one with the
-  most of them. `UserAgents.DEFAULT` is Slackbot, WhatsApp, Chrome on Android and
-  `LinkPreview/1.0`. Add your own after them: leaving the defaults out can make previews less
-  complete.
-- **`cacheSize`**: how many URLs' metadata is kept in memory, each for a day after it was last
-  used. Metadata without a title isn't kept, so a page that failed is tried again. `0` turns the
-  cache off.
-- **`logger`**: receives what's done for each link: each user agent's answer, failed requests and
-  cache hits. `LinkPreviewLogger.NONE` by default; `LinkPreviewLogger.PRINT` prints to standard
-  output, or pass your own, e.g. `LinkPreviewLogger { message, error -> Timber.d(error, message) }`.
+- **`httpClient`**: your app's `OkHttpClient`, to share its connections and interceptors.
+- **`userAgents`**: the user agents pages are fetched as, in order; the most complete answer wins.
+  Add yours after `UserAgents.DEFAULT`.
+- **`cacheSize`**: how many links are kept in memory, for a day. `0` turns it off.
+- **`logger`**: where logs go. `LinkPreviewLogger.NONE` by default, or `LinkPreviewLogger.PRINT`.
 
 ## Benchmark
 
@@ -99,18 +88,6 @@ Node.js library that gets metadata out of any web page, shapes how this library 
   follow metascraper's rules, minus the ones that read the page's body.
 - Sites that need special handling get their own rules, which run before the generic ones.
 - Junk is turned away early: tracking pixels, videos posing as images, blank or placeholder text.
-
-Where it differs on purpose:
-
-- A site name guessed from the page's title is kept only when it names the page's domain, and
-  more separators count ("—", "·" and others, not just "-" and "|").
-- A page without a declared logo gets its touch icon or favicon, the biggest one it links to, with
-  no extra requests to check that it loads.
-- Site rules that read the page's body are left out too, and Spotify is read from its page rather
-  than from an extra request to its embed page.
-- Quotes are kept as the page wrote them, with no smart quotes.
-- A date without an offset is read as UTC, and written or relative dates like "3 hours ago" aren't
-  read at all.
 
 It isn't a port of either. metascraper works on a whole page that's handed to it; link-preview
 fetches the page itself, reads only its `<head>`, and is written for Kotlin and OkHttp from the
