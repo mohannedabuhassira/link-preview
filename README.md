@@ -5,10 +5,8 @@ site name, date, logo and language) from the page's `<head>`, which it downloads
 Sites like X, YouTube, Reddit, Instagram, TikTok, Facebook and Spotify get rules of their own.
 
 ```kotlin
-implementation("io.github.mohannedabuhassira:link-preview:0.1.0-SNAPSHOT")
+implementation("io.github.mohannedabuhassira:link-preview:0.1.0")
 ```
-
-It isn't published yet.
 
 ## Usage
 
